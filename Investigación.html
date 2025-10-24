@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Conceptual NV - Johan Medina</title>
+    <style>
+        :root {
+            --color-primary: #004d40;
+            --color-secondary: #00796b;
+            --color-accent: #4caf50;
+            --color-light: #e8f5e9;
+            --color-background: #f7f9f8;
+            --color-text: #212121;
+            --color-border: #b2dfdb;
+            --color-dark-green: #1b5e20;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--color-background);
+            color: var(--color-text);
+            line-height: 1.6;
+            padding: 20px;
+            -webkit-user-select: none; 
+            -moz-user-select: none;    
+            -ms-user-select: none;     
+            user-select: none;         
+        }
+        
+        h1 {
+            color: var(--color-primary);
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--color-border);
+            font-size: 1.8em;
+        }
+
+        h1 small {
+            display: block;
+            font-size: 0.6em;
+            color: var(--color-secondary);
+            font-weight: 500;
+            margin-top: 10px;
+        }
+        
+        .description {
+            max-width: 800px;
+            margin: 0 auto 20px;
+            background-color: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .controls button {
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-size: 0.9em;
+        }
+        
+        .controls button:hover,
+        .controls button:focus {
+            background: var(--color-dark-green);
+            outline: 2px solid var(--color-primary);
+            outline-offset: 2px;
+        }
+        
+        .mindmap-container {
+            position: relative;
+            width: 100%;
+            min-height: calc(100vh - 200px); 
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        
+        .node {
+            position: absolute;
+            background-color: white;
+            border: 2px solid var(--color-border);
+            border-radius: 8px;
+            padding: 12px 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            max-width: 250px;
+            text-align: center;
+            z-index: 10;
+            cursor: pointer; 
+            user-select: none;
+        }
+        
+        .node:focus {
+            outline: 2px solid var(--color-accent);
+            outline-offset: 2px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        
+        .node:hover {
+            border-color: var(--color-secondary);
+        }
+        
+        .node-level-0 {
+            background-color: var(--color-primary);
+            color: white;
+            font-size: 1.2em;
+            font-weight: bold;
+            padding: 20px 25px;
+            max-width: 350px;
+            border-width: 3px;
+        }
+        
+        .node-level-1 {
+            background-color: var(--color-secondary);
+            color: white;
+            font-weight: bold;
+            border-width: 2px;
+        }
+        
+        .node-level-2 {
+            background-color: var(--color-accent);
+            color: white;
+        }
+        
+        .node-level-3 {
+            background-color: var(--color-light);
+            color: var(--color-text);
+            border-color: #afb42b;
+        }
+        
+        .node-level-4 {
+            background-color: white;
+            font-size: 0.85em;
+            padding: 10px 12px;
+            border-color: #fbc02d;
+        }
+        
+        .connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .connection {
+            stroke: var(--color-secondary);
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        
+        .cite {
+            font-size: 0.65em;
+            color: rgba(255,255,255,0.8);
+            display: block;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        .node-level-3 .cite, .node-level-4 .cite {
+            color: rgba(0,0,0,0.6);
+        }
+        
+        .node-details {
+            display: none; 
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 1000;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 3px solid var(--color-primary);
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .node-details.visible {
+            display: block;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        
+        .node-details h3 {
+            color: var(--color-primary);
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--color-border);
+            padding-bottom: 10px;
+        }
+        
+        .close-details {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: var(--color-primary);
+        }
+        
+        .close-details:focus {
+            outline: 2px solid var(--color-accent);
+            border-radius: 50%;
+        }
+        
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay.visible {
+            display: block;
+            opacity: 1;
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: var(--color-secondary);
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .controls button {
+                width: 200px;
+            }
+            
+            .mindmap-container {
+                min-height: calc(100vh - 250px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>
+        Mapa Conceptual Interactivo: Negocios Verdes con Enfoque Étnico
+        <small>Trabajo presentado por Johan Steeven Medina Garcia con ID 891856</small>
+    </h1>
+    
+    <div class="description">
+        <p>Haz clic en una caja para ver los detalles. El diseño es fijo.</p>
+        <div class="controls">
+            <button id="toggleConnections">Mostrar/Ocultar Conexiones</button>
+        </div>
+        <div class="status" id="statusMessage"></div>
+    </div>
+    
+    <div class="mindmap-container" id="mindmap">
+        <svg class="connections" id="connections">
+            <defs>
+                <marker
+                    id="arrowhead"
+                    markerWidth="10"
+                    markerHeight="7"
+                    refX="9"
+                    refY="3.5"
+                    orient="auto"
+                    fill="var(--color-secondary)">
+                    <polygon points="0 0, 10 3.5, 0 7" />
+                </marker>
+            </defs>
+        </svg>
+        
+        <div class="node node-level-0" id="node-0" tabindex="0">
+            Guía: Enfoque Diferencial Étnico en PRNV
+            <span class="cite">[Pág. 1-8]</span>
+        </div>
+        <div class="node node-level-1" id="node-1" tabindex="0">
+            Contexto y Objetivos
+            <span class="cite">[Pág. 7-9]</span>
+        </div>
+        <div class="node node-level-1" id="node-2" tabindex="0">
+            Marco Normativo
+            <span class="cite">[Pág. 10-12]</span>
+        </div>
+        <div class="node node-level-1" id="node-3" tabindex="0">
+            Lineamientos para la Atención
+            <span class="cite">[Pág. 15-18]</span>
+        </div>
+        <div class="node node-level-1" id="node-4" tabindex="0">
+            Aplicación de HVNV
+            <span class="cite">[Pág. 21-30]</span>
+        </div>
+        <div class="node node-level-1" id="node-5" tabindex="0">
+            Consideraciones Finales
+            <span class="cite">[Pág. 31-32]</span>
+        </div>
+        <div class="node node-level-2" id="node-1-1" tabindex="0">
+            Problema Identificado
+            <span class="cite">[Pág. 7]</span>
+        </div>
+        <div class="node node-level-2" id="node-1-2" tabindex="0">
+            Actor Clave: VNNV
+            <span class="cite">[Pág. 7]</span>
+        </div>
+        <div class="node node-level-2" id="node-1-3" tabindex="0">
+            Objetivo General
+            <span class="cite">[Pág. 9]</span>
+        </div>
+        <div class="node node-level-2" id="node-2-1" tabindex="0">
+            Marco Global
+            <span class="cite">[Pág. 10]</span>
+        </div>
+        <div class="node node-level-2" id="node-2-2" tabindex="0">
+            Constitución Colombiana
+            <span class="cite">[Pág. 11]</span>
+        </div>
+        <div class="node node-level-2" id="node-2-3" tabindex="0">
+            Legislación Específica
+            <span class="cite">[Pág. 11-12]</span>
+        </div>
+        <div class="node node-level-2" id="node-3-1" tabindex="0">
+            No Discriminación
+            <span class="cite">[Pág. 16]</span>
+        </div>
+        <div class="node node-level-2" id="node-3-2" tabindex="0">
+            Respeto al Gobierno Propio
+            <span class="cite">[Pág. 16-17]</span>
+        </div>
+        <div class="node node-level-2" id="node-3-3" tabindex="0">
+            Conocimiento Tradicional
+            <span class="cite">[Pág. 17]</span>
+        </div>
+        <div class="node node-level-2" id="node-4-1" tabindex="0">
+            Adaptaciones por Cosmovisión
+            <span class="cite">[Pág. 22-30]</span>
+        </div>
+        <div class="node node-level-2" id="node-4-2" tabindex="0">
+            Tradición Oral
+            <span class="cite">[Pág. 23]</span>
+        </div>
+        <div class="node node-level-2" id="node-4-3" tabindex="0">
+            Recursos Genéticos
+            <span class="cite">[Pág. 25-26]</span>
+        </div>
+        <div class="node node-level-3" id="node-4-1-1" tabindex="0">
+            Tenencia de Tierra
+            <span class="cite">[Pág. 22]</span>
+        </div>
+        <div class="node node-level-3" id="node-4-1-2" tabindex="0">
+            Semillas Tradicionales
+            <span class="cite">[Pág. 22]</span>
+        </div>
+        <div class="node node-level-3" id="node-4-1-3" tabindex="0">
+            Trabajo Infantil
+            <span class="cite">[Pág. 27]</span>
+        </div>
+        <div class="node node-level-2" id="node-5-1" tabindex="0">
+            Socialización del PNNV
+            <span class="cite">[Pág. 31]</span>
+        </div>
+        <div class="node node-level-2" id="node-5-2" tabindex="0">
+            Capacitación a Funcionarios
+            <span class="cite">[Pág. 31]</span>
+        </div>
+        <div class="node node-level-2" id="node-5-3" tabindex="0">
+            Visibilización de Negocios
+            <span class="cite">[Pág. 31]</span>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="node-details" id="nodeDetails" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+        <button class="close-details" id="closeDetails" aria-label="Cerrar detalles">×</button>
+        <h3 id="detailTitle"></h3>
+        <div id="detailContent"></div>
+    </div>
+
+    <script>
+        
+        const nodeDetails = {
+            'node-0': {
+                title: 'Guía: Enfoque Diferencial Étnico en PRNV',
+                content: '<p>Documento del Ministerio de Ambiente y Desarrollo Sostenible con apoyo de GIZ, dirigido a funcionarios de las Ventanillas de Negocios Verdes para integrar el enfoque étnico en los Programas Regionales de Negocios Verdes.</p><p><strong>Objetivo:</strong> Brindar herramientas para la inclusión del enfoque diferencial Étnico en los procesos de atención, asesoría y verificación de Criterios de Negocios Verdes.</p>'
+            },
+            'node-1': {
+                title: 'Contexto y Objetivos',
+                content: '<p><strong>Problema identificado:</strong> Porcentaje ínfimo de negocios verdes de procedencia indígena en la base de datos del Ministerio.</p><p><strong>Solución:</strong> Diseñar estrategia de apropiación social del conocimiento dirigida a comunidades étnicas.</p>'
+            },
+            'node-1-1': {
+                title: 'Problema Identificado',
+                content: '<p>Análisis de 2018 mostró porcentaje "ínfimo" de negocios verdes de procedencia indígena en la base de datos ministerial.</p><p>La ausencia de un enfoque diferencial es una de las causas principales de este bajo porcentaje de empresarios indígenas verificados.</p>'
+            },
+            'node-1-2': {
+                title: 'Actor Clave: VNNV',
+                content: '<p>Las Ventanillas de Negocios Verdes (VNNV) son los actores clave para implementar la guía.</p><p><strong>Definición:</strong> Son grupos técnicos y de gestión al interior de las Autoridades Ambientales (o alianzas) que tienen como misión posicionar los negocios verdes como un nuevo renglón de la economía regional.</p>'
+            },
+            'node-1-3': {
+                title: 'Objetivo General',
+                content: '<p>Brindar herramientas que faciliten a los/as funcionarios/as de las VNNV integrar el enfoque diferencial étnico en los procesos de atención, asesoría, interlocución y verificación de Criterios de Negocios Verdes (CNV) con empresarios/as pertenecientes a grupos étnicos.</p>'
+            },
+            'node-2': {
+                title: 'Marco Normativo',
+                content: '<p><strong>Nivel Global:</strong> Metas de Aichi (Convenio de Diversidad Biológica), especialmente Meta 18 sobre respeto a conocimientos tradicionales.</p><p><strong>Nivel Nacional:</strong> Constitución Política de Colombia (Arts. 8, 9, 10, 13) y legislación específica sobre derechos indígenas.</p>'
+            },
+            'node-2-1': {
+                title: 'Marco Global',
+                content: '<p>Se basa en el Plan Estratégico para la Diversidad Biológica 2011-2020, específicamente la <strong>Meta 18 de Aichi</strong>.</p><p><strong>Meta 18:</strong> "Para 2020, se respetan los conocimientos, las innovaciones y las prácticas tradicionales de las comunidades indígenas y locales pertinentes para la conservación y la utilización sostenible de la diversidad biológica..."</p>'
+            },
+            'node-2-2': {
+                title: 'Constitución Colombiana',
+                content: '<p>Se fundamenta en el principio de igualdad (Art. 13) y mandatos de protección a pueblos indígenas:</p><ul><li><strong>Art. 8:</strong> El Estado protegerá la riqueza cultural de la Nación (cosmovisiones, conocimientos, prácticas).</li><li><strong>Art. 9:</strong> Derecho a la autodeterminación de los pueblos (gobernabilidad y cosmovisiones).</li><li><strong>Art. 10:</strong> Las lenguas y dialectos de comunidades étnicas son oficiales en sus territorios.</li></ul>'
+            },
+            'node-2-3': {
+                title: 'Legislación Específica',
+                content: '<p>Incluye leyes como la <strong>Ley 1381 de 2010</strong>, de "fomento, protección, uso, preservación y fortalecimiento de las lenguas de los grupos étnicos de Colombia y sobre sus derechos lingüísticos y los de sus hablantes".</p><p>También se basa en los objetivos institucionales de las propias VNNV, establecidos en el Plan Nacional de Negocios Verdes.</p>'
+            },
+            'node-3': {
+                title: 'Lineamientos para la Atención',
+                content: '<p>Principios que deben seguir los funcionarios de VNNV al interactuar con empresarios indígenas:</p><ul><li>No discriminación</li><li>Respeto al gobierno propio</li><li>Protección del conocimiento tradicional</li><li>Respeto a lenguas propias</li><li>Reconocimiento de víctimas del conflicto</li></ul>'
+            },
+            'node-3-1': {
+                title: 'No Discriminación',
+                content: '<p>El funcionario debe eliminar procedimientos o acciones institucionales que resulten en cualquier tipo de discriminación racial, cultural o ideológica.</p><p>En la práctica, esto significa <strong>superar concepciones prejuiciosas</strong> frente a la población indígena.</p>'
+            },
+            'node-3-2': {
+                title: 'Respeto al Gobierno Propio',
+                content: '<p>La atención de las VNNV debe respetar las formas organizativas propias de los pueblos (familias, resguardos, cabildos), sin interferir en ellas.</p><p>Dado que la verificación de CNV es voluntaria, <strong>no opera la Consulta Previa</strong>. Sin embargo, se reafirma el derecho al autogobierno y la concertación (por ejemplo, que la autoridad del cabildo conozca y avale el emprendimiento).</p>'
+            },
+            'node-3-3': {
+                title: 'Conocimiento Tradicional',
+                content: '<p>El funcionario debe reconocer la protección internacional (Decisión 391 de 1996) y constitucional (Arts. 7 y 8) de este conocimiento.</p><p>Implica respetar, preservar y mantener los conocimientos, innovaciones y prácticas tradicionales, y fomentar que los beneficios de su uso se compartan equitativamente (Art. 8j, Convenio de Diversidad Biológica).</p>'
+            },
+            'node-4': {
+                title: 'Aplicación de HVNV con Enfoque Étnico',
+                content: '<p>Adaptaciones de la Herramienta de Verificación de Negocios Verdes (HVNV) para incorporar el enfoque étnico, reconociendo particularidades culturales y organizativas de los pueblos indígenas.</p><p><strong>Cambio clave:</strong> Los criterios se evalúan considerando la cosmovisión y prácticas tradicionales, no solo los estándares generales.</p>'
+            },
+            'node-4-1': {
+                title: 'Adaptaciones por Cosmovisión',
+                content: '<p><strong>Principales ajustes en criterios:</strong></p><ul><li>Tenencia de tierra: Aceptar actos administrativos de territorios formalizados</li><li>Semillas tradicionales: No exigir certificación ICA</li><li>Trabajo infantil: No penalizar transmisión de conocimiento tradicional</li><li>Sistemas de salud: Reconocer medicina tradicional y EPS indígenas</li></ul>'
+            },
+            'node-4-1-1': {
+                title: 'Tenencia de Tierra',
+                content: '<p>Se flexibiliza el criterio de propiedad. Para grupos étnicos con territorio formalizado (como resguardos o territorios colectivos), se debe solicitar el <strong>acto administrativo de constitución</strong> como evidencia de tenencia.</p><p>Se debe indagar si la actividad es acorde con la función social y ecológica de la propiedad, apoyándose en otras áreas de la entidad (jurídica, educación).</p>'
+            },
+            'node-4-1-2': {
+                title: 'Semillas Tradicionales',
+                content: '<p><strong>Criterio especial:</strong> Cuando el empresario de grupo étnico maneje semillas tradicionales y no cuente con certificación del ICA, no se aplicará este criterio.</p><p><strong>Fundamento:</strong> Sentencia C-1051 de 2012 sobre protección de variedades tradicionales frente a normativas de obtenciones vegetales.</p>'
+            },
+            'node-4-1-3': {
+                title: 'Trabajo Infantil',
+                content: '<p>Se debe diferenciar la explotación laboral de la transmisión de conocimiento tradicional.</p><p>El funcionario debe analizar si, según la cosmovisión del pueblo, se transmite conocimiento a través de prácticas que podrían parecer "trabajo" (Criterio 8.2).</p><p>Si la cosmovisión permite o promueve la participación de niños en la producción (como aprendizaje), <strong>se documenta, pero no se evalúa de manera negativa</strong> (Criterio 8.3).</p>'
+            },
+            'node-4-2': {
+                title: 'Tradición Oral',
+                content: '<p>Se acepta la tradición oral como fuente válida de información, ya que muchos pueblos indígenas son ágrafos (no tienen tradición escrita).</p><p>Planes de negocio, misión, visión, etc., que se manifiesten a través del relato o la retórica de los empresarios son válidos para la verificación (Criterio 1.2, Hoja 2).</p><p>Se puede calificar positivamente (o con 0.5) y proponer en planes de mejora el apoyo para la documentación de estos procedimientos.</p>'
+            },
+            'node-4-3': {
+                title: 'Recursos Genéticos',
+                content: '<p>Se debe observar la <strong>Decisión 391 de la Comunidad Andina (CAN)</strong>, que regula el acceso a los recursos genéticos y sus productos derivados (Criterio 7.4).</p><p>Esta normativa busca una participación justa y equitativa en los beneficios y reconoce el derecho de las comunidades indígenas sobre sus conocimientos, innovaciones y prácticas tradicionales asociados a dichos recursos.</p>'
+            },
+            'node-5': {
+                title: 'Consideraciones Finales',
+                content: '<p>Responde a la pregunta: ¿Cómo garantizamos una participación efectiva de los grupos étnicos en los negocios verdes?</p><p>Las recomendaciones clave incluyen la socialización del PNNV en las comunidades, la capacitación de funcionarios en enfoque diferencial, y la visibilización de los negocios indígenas (más allá de artesanías y etnoturismo) en ferias como Bioexpo.</p>'
+            },
+            'node-5-1': {
+                title: 'Socialización del PNNV',
+                content: '<p>Las Autoridades Ambientales (A.A.) deben socializar activamente el Plan Nacional de Negocios Verdes (PNNV) con los pueblos y comunidades.</p><p>Esta socialización debe incluir tanto a empresarios/as indígenas en las ciudades (fuera de territorios colectivos) como a comunidades en territorios colectivos, destacando las potencialidades y oportunidades del programa.</p>'
+            },
+            'node-5-2': {
+                title: 'Capacitación a Funcionarios',
+                content: '<p>Se considera fundamental una <strong>formación intensa para los funcionarios/as</strong> de las Autoridades Ambientales (A.A.) sobre el enfoque diferencial étnico.</p><p>Esta capacitación debe darse en todos los niveles de las A.A. para permitir una inclusión real de la población indígena en la protección del ambiente y la actividad empresarial.</p>'
+            },
+            'node-5-3': {
+                title: 'Visibilización de Negocios',
+                content: '<p>Los funcionarios de las VNNV tienen la tarea de visibilizar los negocios verdes de grupos étnicos, asegurándose de <strong>no encasillarlos</strong> únicamente en las categorías de artesanías o etnoturismo.</p><p>Se deben promover estos negocios en plataformas como <strong>Bioexpo</strong> y otras ferias de negocios verdes.</p>'
+            }
+        };
+
+        const fixedPositions = {
+          "node-0": { "top": 50, "left": 739 },
+          "node-1": { "top": 200, "left": 86 },
+          "node-2": { "top": 330, "left": 520 },
+          "node-3": { "top": 306, "left": 731 },
+          "node-4": { "top": 334, "left": 1019 },
+          "node-5": { "top": 212, "left": 1509 },
+          "node-1-1": { "top": 350, "left": -3 },
+          "node-1-2": { "top": 350, "left": 191 },
+          "node-1-3": { "top": 353, "left": 355 },
+          "node-2-1": { "top": 484, "left": 194 },
+          "node-2-2": { "top": 483, "left": 350 },
+          "node-2-3": { "top": 474, "left": 571 },
+          "node-3-1": { "top": 664, "left": 561 },
+          "node-3-2": { "top": 678, "left": 866 },
+          "node-3-3": { "top": 586, "left": 723 },
+          "node-4-1": { "top": 494, "left": 1151 },
+          "node-4-2": { "top": 474, "left": 1006 },
+          "node-4-3": { "top": 543, "left": 1431 },
+          "node-4-1-1": { "top": 762, "left": 1081 },
+          "node-4-1-2": { "top": 769, "left": 1256 },
+          "node-4-1-3": { "top": 751, "left": 1467 },
+          "node-5-1": { "top": 340, "left": 1309 },
+          "node-5-2": { "top": 328, "left": 1684 },
+          "node-5-3": { "top": 420, "left": 1495 }
+        };
+
+        window.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        }, false);
+        
+        let lastFocusedNode = null;
+
+        const overlay = document.getElementById('overlay');
+        const detailsModal = document.getElementById('nodeDetails');
+        const closeDetailsButton = document.getElementById('closeDetails');
+        const mindmapContainer = document.getElementById('mindmap');
+        const svgConnections = document.getElementById('connections');
+
+        function adjustContainerHeight() {
+            let maxHeight = 0;
+            const nodes = document.querySelectorAll('.node');
+            const containerPadding = 40; 
+
+            nodes.forEach(node => {
+                const nodeBottom = parseInt(node.style.top) + node.offsetHeight;
+                if (nodeBottom > maxHeight) {
+                    maxHeight = nodeBottom;
+                }
+            });
+
+            const computedMinHeight = parseInt(window.getComputedStyle(mindmapContainer).minHeight);
+            const newHeight = Math.max(computedMinHeight, maxHeight + containerPadding);
+            
+            mindmapContainer.style.height = newHeight + 'px';
+            svgConnections.style.height = newHeight + 'px';
+        }
+
+        function setFixedPositions() {
+            document.querySelectorAll('.node').forEach(node => {
+                const id = node.id;
+                if (fixedPositions[id]) {
+                    node.style.top = fixedPositions[id].top + 'px';
+                    node.style.left = fixedPositions[id].left + 'px';
+                }
+            });
+            
+            setTimeout(() => {
+                adjustContainerHeight();
+                drawConnections();
+            }, 0);
+        }
+
+        function drawConnections() {
+            const paths = svgConnections.querySelectorAll('path');
+            paths.forEach(path => path.remove());
+
+            const connections = [
+                { from: 'node-0', to: 'node-1' }, { from: 'node-0', to: 'node-2' },
+                { from: 'node-0', to: 'node-3' }, { from: 'node-0', to: 'node-4' },
+                { from: 'node-0', to: 'node-5' },
+                { from: 'node-1', to: 'node-1-1' }, { from: 'node-1', to: 'node-1-2' },
+                { from: 'node-1', to: 'node-1-3' },
+                { from: 'node-2', to: 'node-2-1' }, { from: 'node-2', to: 'node-2-2' },
+                { from: 'node-2', to: 'node-2-3' },
+                { from: 'node-3', to: 'node-3-1' }, { from: 'node-3', to: 'node-3-2' },
+                { from: 'node-3', to: 'node-3-3' },
+                { from: 'node-4', to: 'node-4-1' }, { from: 'node-4', to: 'node-4-2' },
+                { from: 'node-4', to: 'node-4-3' },
+                { from: 'node-5', to: 'node-5-1' }, { from: 'node-5', to: 'node-5-2' },
+                { from: 'node-5', to: 'node-5-3' },
+                { from: 'node-4-1', to: 'node-4-1-1' }, { from: 'node-4-1', to: 'node-4-1-2' },
+                { from: 'node-4-1', to: 'node-4-1-3' }
+            ];
+            
+            const containerRect = svgConnections.getBoundingClientRect();
+            
+            connections.forEach(conn => {
+                const fromEl = document.getElementById(conn.from);
+                const toEl = document.getElementById(conn.to);
+                
+                if (fromEl && toEl) {
+                    const fromRect = fromEl.getBoundingClientRect();
+                    const toRect = toEl.getBoundingClientRect();
+                    
+                    if (containerRect.width === 0 || containerRect.height === 0) return;
+
+                    const fromX = fromRect.left + fromRect.width / 2 - containerRect.left;
+                    const fromY = fromRect.bottom - containerRect.top;
+                    const toX = toRect.left + toRect.width / 2 - containerRect.left;
+                    const toY = toRect.top - containerRect.top;
+                    
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    const controlY = fromY + (toY - fromY) * 0.3;
+                    const pathData = `M ${fromX} ${fromY} C ${fromX} ${controlY}, ${toX} ${controlY}, ${toX} ${toY}`;
+                    
+                    path.setAttribute('d', pathData);
+                    path.setAttribute('class', 'connection');
+                    svgConnections.appendChild(path);
+                }
+            });
+        }
+
+        function showDetails(nodeId) {
+            const details = nodeDetails[nodeId];
+            if (details) {
+                lastFocusedNode = document.getElementById(nodeId);
+                document.getElementById('detailTitle').textContent = details.title;
+                document.getElementById('detailContent').innerHTML = details.content;
+                detailsModal.classList.add('visible');
+                overlay.classList.add('visible');
+                closeDetailsButton.focus();
+            }
+        }
+
+        function closeDetails() {
+            detailsModal.classList.remove('visible');
+            overlay.classList.remove('visible');
+            if (lastFocusedNode) {
+                lastFocusedNode.focus();
+                lastFocusedNode = null;
+            }
+        }
+
+        function showStatus(message) {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            setTimeout(() => {
+                statusEl.textContent = '';
+            }, 3000);
+        }
+
+        window.addEventListener('load', function() {
+            
+            setFixedPositions();
+            
+            document.querySelectorAll('.node').forEach(node => {
+                node.addEventListener('click', function(e) {
+                    showDetails(this.id);
+                });
+
+                node.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        showDetails(this.id);
+                    }
+                });
+            });
+            
+            overlay.addEventListener('click', closeDetails);
+            closeDetailsButton.addEventListener('click', closeDetails);
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && detailsModal.classList.contains('visible')) {
+                    closeDetails();
+                }
+            });
+            
+            document.getElementById('toggleConnections').addEventListener('click', function() {
+                const connections = svgConnections;
+                connections.style.display = connections.style.display === 'none' ? 'block' : 'none';
+                showStatus(connections.style.display === 'none' ? 'Conexiones ocultas' : 'Conexiones visibles');
+            });
+        });
+        
+        window.addEventListener('resize', () => {
+            setTimeout(() => {
+                adjustContainerHeight();
+                drawConnections();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
